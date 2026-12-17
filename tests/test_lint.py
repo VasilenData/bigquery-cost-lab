@@ -107,3 +107,33 @@ def test_cli_passes_catalog_cluster_columns_to_the_linter(tmp_path, monkeypatch,
     monkeypatch.setattr("sys.argv", ["bqcost", "SELECT SUM(x) FROM t WHERE a = 1", "--catalog", str(path)])
     assert main() == 0
     assert "BQ005" not in capsys.readouterr().out
+
+
+def count_distinct(sql):
+    return [f for f in lint_sql(sql) if f.rule == "BQ004"]
+
+
+def test_approx_and_plain_counts_do_not_trigger_count_distinct_rule():
+    assert count_distinct("SELECT APPROX_COUNT_DISTINCT(hash) FROM tx_plain") == []
+    assert count_distinct("SELECT COUNT(hash) FROM tx_plain") == []
+    assert count_distinct("SELECT COUNT(*) FROM tx_plain") == []
+
+
+def test_count_distinct_is_flagged_inside_a_grouped_query():
+    sql = "SELECT block_number, COUNT(DISTINCT hash) FROM tx_plain GROUP BY block_number"
+    assert len(count_distinct(sql)) == 1
+
+
+def test_partition_filter_on_aliased_single_table_counts():
+    sql = "SELECT t.fee FROM tx_part_clust AS t WHERE t.block_timestamp >= '2020-01-15'"
+    assert "BQ003" not in rules(sql, PARTS)
+
+
+def test_unqualified_filter_in_a_join_is_not_credited_to_the_partitioned_table():
+    sql = ("SELECT p.fee FROM tx_part_clust p JOIN tx_plain q ON p.hash=q.hash "
+           "WHERE block_timestamp > '2020-01-01'")
+    assert "BQ003" in rules(sql, PARTS)
+
+
+def test_group_by_alone_counts_as_aggregation_for_the_limit_rule():
+    assert "BQ002" not in rules("SELECT block_number FROM tx_plain GROUP BY block_number LIMIT 10")
