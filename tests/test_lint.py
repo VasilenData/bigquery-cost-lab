@@ -102,7 +102,7 @@ def test_cli_passes_catalog_cluster_columns_to_the_linter(tmp_path, monkeypatch,
     path = tmp_path / "c.json"
     path.write_text(json.dumps(cat))
     monkeypatch.setattr("sys.argv", ["bqcost", "SELECT SUM(x) FROM t", "--catalog", str(path)])
-    assert main() == 0
+    assert main() == 1
     assert "BQ005" in capsys.readouterr().out
     monkeypatch.setattr("sys.argv", ["bqcost", "SELECT SUM(x) FROM t WHERE a = 1", "--catalog", str(path)])
     assert main() == 0
