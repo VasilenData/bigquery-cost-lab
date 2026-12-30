@@ -27,3 +27,15 @@ def test_cli_clean_sql_file_returns_zero(tmp_path, monkeypatch, capsys):
 
     assert exit_code == 0
     assert not any(line.startswith("[") for line in output.splitlines())
+
+
+def test_cli_accepts_inline_sql_longer_than_a_path(monkeypatch, capsys):
+    columns = ", ".join(f"col_{i}" for i in range(80))
+    sql = f"SELECT {columns} FROM tx_plain WHERE block_number > 0"
+    assert len(sql) > 300
+    monkeypatch.setattr(sys, "argv", ["bqcost", sql])
+
+    exit_code = main()
+
+    assert exit_code == 0
+    assert not any(line.startswith("[") for line in capsys.readouterr().out.splitlines())
