@@ -20,7 +20,10 @@ pip install -r requirements.txt
 python -m pytest -q
 python scripts/report.py
 PYTHONPATH=src python -m bqcost "SELECT * FROM tx_part_clust LIMIT 10"
+PYTHONPATH=src python -m bqcost path/to/query.sql
 ```
+
+The argument can be inline SQL or the path of a `.sql` file. Findings print ordered by line, then rule. The command exits 1 when there are any findings and 0 when there are none, so it can gate a script or CI step.
 
 ## Decisions
 
